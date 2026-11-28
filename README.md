@@ -20,6 +20,7 @@ Cursor and other agents that load skills.
 | **Name** | Check the registry for a free name; on `E403 Package name too similar`, fall back to `@<npm-user>/<name>` with public access |
 | **Prepare** | `package.json` metadata, a root `README.md` with absolute image URLs, license, `files`, and a valid `bin` mapping |
 | **Verify** | `npm ci`, tests, typecheck, `npm pack --dry-run`, and a scratch install from the packed tarball |
+| **Commit and push** | After exact-version approval, commit the release changes and push the release commit before publishing |
 | **Publish** | `npm publish` with the user's browser 2FA approval; the helper keeps the approval link visible in non-TTY agent shells |
 | **Verify** | Registry version and `readme` field, plus an `npx` smoke test from a clean directory |
 

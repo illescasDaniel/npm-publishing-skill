@@ -6,7 +6,7 @@ description: Publish a JavaScript or TypeScript package to npm with a preflight 
 # npm publishing
 
 Publishing is one-way: an npm version is public and cannot be edited or reused. Do the preflight, get explicit approval
-for the exact version, then publish once.
+for the exact version, commit and push the release, then publish once.
 
 ## 1. Pick a name that will pass
 
@@ -51,7 +51,15 @@ npx --yes --package ./<name>-<version>.tgz <bin> --help
 Confirm the version is new (`npm view <name>@<version> version` returns 404) and get the user's go-ahead for that
 exact version.
 
-## 4. Publish with 2FA
+## 4. Commit and push the release
+
+After the user approves the exact version, apply the version bump and finish the release checks on that version.
+Commit the intended release changes, including package metadata and lockfiles, then push the commit to the intended
+remote branch. Do not include unrelated changes. Confirm the pushed commit contains the exact files and version to
+publish; if the commit or push cannot be completed, stop before publishing and explain the blocker. Do not publish
+from a working tree with uncommitted package changes, or when the release commit has not reached the remote.
+
+## 5. Publish with 2FA
 
 - `npm whoami` must succeed. If it does not, the user runs `npm login` themselves; never ask for a password or token.
 - Run `npm publish` in an interactive terminal. With `auth-type=web`, npm prints an
@@ -65,7 +73,7 @@ python3 scripts/publish-with-2fa.py --cwd . -- npm publish
 
 - Wait for the user to approve. Success prints `+ <name>@<version>`.
 
-## 5. Verify the release
+## 6. Verify the release
 
 ```bash
 npm view <name> version
@@ -82,7 +90,7 @@ npx --yes <name>@<version> --help   # in a clean directory
 
 ## Rules
 
-- Never publish, bump, tag or push without explicit approval for that exact version.
+- Never publish, bump, tag or push without explicit approval for that exact version. Commit and push the release before publishing.
 - Never put tokens, one-time codes, passwords or `.npmrc` contents in chat, logs or the repository.
 - Never reuse a published version. Deprecate or yank it and release a patch.
 - Do not ship secrets, private paths or files that are not meant to be public; check `npm pack --dry-run` first.
