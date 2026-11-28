@@ -2,7 +2,7 @@
 name: npm-publishing
 description: Publish a JavaScript or TypeScript package to npm with a preflight check, README verification, scoped-name fallback, and browser-based 2FA approval. Use when asked to publish or release a package to npm, prepare a project for npm, pick an npm package name, bump a version and publish, or fix an npm page with a missing README.
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
 ---
 
 # npm publishing
@@ -55,11 +55,23 @@ exact version.
 
 ## 4. Commit and push the release
 
-After the user approves the exact version, apply the version bump and finish the release checks on that version.
-Commit the intended release changes, including package metadata and lockfiles, then push the commit to the intended
-remote branch. Do not include unrelated changes. Confirm the pushed commit contains the exact files and version to
-publish; if the commit or push cannot be completed, stop before publishing and explain the blocker. Do not publish
-from a working tree with uncommitted package changes, or when the release commit has not reached the remote.
+Approval to publish the exact version covers preparing, committing and pushing its release commit to the intended
+remote branch. After approval, apply the version bump and run the checks on that version. Commit the intended release
+files, including the package metadata and lockfiles.
+
+Before running `npm publish`, push that commit and query the remote directly. Set `release_remote` and `release_branch`
+to the repository's intended destination, such as `origin` and `main`.
+
+```bash
+release_commit=$(git rev-parse HEAD)
+git push "$release_remote" "$release_commit:refs/heads/$release_branch" &&
+  remote_commit=$(git ls-remote --exit-code "$release_remote" "refs/heads/$release_branch" | cut -f1) &&
+  test "$remote_commit" = "$release_commit"
+```
+
+Publish only the package built from the verified commit. If the push fails, the remote SHA differs, or the package
+has uncommitted changes, resolve the discrepancy before publishing. After publication, report both the npm version
+and the verified remote commit.
 
 ## 5. Publish with 2FA
 
