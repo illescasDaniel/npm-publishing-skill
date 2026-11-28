@@ -21,7 +21,7 @@ Cursor and other agents that load skills.
 | **Prepare** | `package.json` metadata, a root `README.md` with absolute image URLs, license, `files`, and a valid `bin` mapping |
 | **Verify** | `npm ci`, tests, typecheck, `npm pack --dry-run`, and a scratch install from the packed tarball |
 | **Commit and push** | After exact-version approval, commit the release changes and push the release commit before publishing |
-| **Publish** | `npm publish` with the user's browser 2FA approval; the helper keeps the approval link visible in non-TTY agent shells |
+| **Publish** | `npm publish` with the user's browser 2FA approval; the PTY helper keeps the link visible while the user opens it manually |
 | **Verify** | Registry version and `readme` field, plus an `npx` smoke test from a clean directory |
 
 The README step matters because npm takes the README from the published tarball and a published version cannot be

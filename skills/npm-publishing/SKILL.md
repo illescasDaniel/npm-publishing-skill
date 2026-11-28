@@ -1,6 +1,8 @@
 ---
 name: npm-publishing
 description: Publish a JavaScript or TypeScript package to npm with a preflight check, README verification, scoped-name fallback, and browser-based 2FA approval. Use when asked to publish or release a package to npm, prepare a project for npm, pick an npm package name, bump a version and publish, or fix an npm page with a missing README.
+metadata:
+  version: "1.0.1"
 ---
 
 # npm publishing
@@ -62,16 +64,20 @@ from a working tree with uncommitted package changes, or when the release commit
 ## 5. Publish with 2FA
 
 - `npm whoami` must succeed. If it does not, the user runs `npm login` themselves; never ask for a password or token.
-- Run `npm publish` in an interactive terminal. With `auth-type=web`, npm prints an
-  `https://www.npmjs.com/auth/cli/...` link and waits for the user to approve in the browser.
-- If the agent has no TTY, npm redacts the link. Run the publish under a pseudo-terminal with
-  `scripts/publish-with-2fa.py`, which presses Enter at the prompt and shows the link:
+- Run `npm publish --auth-type=web --no-browser` in a PTY. npm may still print a browser-launch prompt.
+  Share the `https://www.npmjs.com/auth/cli/...` link from the running command once and leave stdin alone.
+  npm polls for approval while the user opens the link. Sending Enter can invoke a missing browser launcher and
+  end the publish even though the user can open the same link manually.
+- If your shell cannot allocate a PTY, use the helper in this skill directory. It streams the link and waits
+  without sending keyboard input.
 
 ```bash
-python3 scripts/publish-with-2fa.py --cwd . -- npm publish
+python3 <skill-dir>/scripts/publish-with-2fa.py --cwd /path/to/package -- npm publish --auth-type=web --no-browser
 ```
 
-- Wait for the user to approve. Success prints `+ <name>@<version>`.
+- Keep the original publish running while approval is pending. Success prints `+ <name>@<version>`.
+  If it exits with an error, check the exact version in the registry before retrying. Share a fresh
+  approval link only when the previous process has exited and the approved version is still unpublished.
 
 ## 6. Verify the release
 
@@ -82,10 +88,11 @@ curl -s https://registry.npmjs.org/<url-encoded-name> \
 npx --yes <name>@<version> --help   # in a clean directory
 ```
 
-- Registry propagation can take a few minutes. A `404` right after publishing is normal.
-- While processing, the npm page can show a placeholder version (for example `0.0.0-stage`) with no README. If the
-  registry `readme` is present, hard-refresh the page. If it is missing, bump a patch version and publish again; never
-  reuse the old version.
+- After npm accepts the publish, allow a few minutes for the exact version, README and tarball to propagate.
+  Use `npm view <name>@<version> version --prefer-online` and retry registry checks after a short pause.
+  A version or tarball `404` during propagation calls for another verification check.
+- Once the exact version and tarball resolve, confirm the README. If the published tarball omitted it,
+  fix the packaging and get approval for a new patch version.
 - After the first publish, set the package's publishing access to require 2FA and disallow tokens in the npm settings.
 
 ## Rules

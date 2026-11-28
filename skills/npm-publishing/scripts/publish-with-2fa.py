@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Run a command under a PTY and press Enter at npm's browser-auth prompt.
+"""Stream npm's browser approval link from a PTY without launching a browser.
 
-npm's web-auth flow prints "Press ENTER to open in the browser..." and then
-waits. In a non-interactive agent shell there is no one to press Enter, and npm
-redacts the approval URL. This helper allocates a PTY, forwards output, sends a
-single newline when the prompt appears, and exits with the child's status.
+npm polls for approval independently of its optional Enter prompt. Keep stdin
+idle while the user approves the link in their own browser.
 
 Usage:
-    publish-with-2fa.py [--cwd DIR] [--log FILE] -- npm publish
+    publish-with-2fa.py [--cwd DIR] [--log FILE] -- npm publish --auth-type=web --no-browser
 """
 
 import argparse
@@ -33,9 +31,6 @@ def run(command, cwd, log_path):
         os.close(slave)
         slave = None
 
-        seen = b""
-        pressed_enter = False
-
         while True:
             readable, _, _ = select.select([master], [], [], 1)
             if readable:
@@ -49,10 +44,6 @@ def run(command, cwd, log_path):
                 sys.stdout.buffer.flush()
                 if log:
                     log.write(data)
-                seen += data
-                if not pressed_enter and b"Press ENTER" in seen:
-                    os.write(master, b"\n")
-                    pressed_enter = True
 
             if process.poll() is not None:
                 while True:
@@ -82,7 +73,7 @@ def run(command, cwd, log_path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Run a command under a PTY and answer npm's browser-auth prompt."
+        description="Run npm in a PTY while the user approves the browser link."
     )
     parser.add_argument("--cwd", default=os.getcwd(), help="working directory")
     parser.add_argument("--log", help="also write the session output to this file")

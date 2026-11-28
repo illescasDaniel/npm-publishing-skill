@@ -22,16 +22,20 @@ class PublishWith2FATest(unittest.TestCase):
             timeout=20,
         )
 
-    def test_answers_press_enter_prompt(self):
+    def test_leaves_browser_prompt_idle_while_child_polls_for_approval(self):
+        approval_url = "https://www.npmjs.com/auth/cli/test-approval"
         result = self.run_helper(
-            "import sys;"
-            "print('Press ENTER to open in the browser...');"
-            "sys.stdout.flush();"
-            "line = sys.stdin.readline();"
-            "print('got:' + line.strip())"
+            "import os, select, sys;"
+            "assert os.isatty(sys.stdin.fileno()) and os.isatty(sys.stdout.fileno());"
+            f"print({approval_url!r}, flush=True);"
+            "print('Press ENTER to open in the browser...', flush=True);"
+            "ready, _, _ = select.select([sys.stdin], [], [], 0.5);"
+            "assert not ready, 'launcher was triggered';"
+            "print('approval received')"
         )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("got:", result.stdout)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(approval_url, result.stdout)
+        self.assertIn("approval received", result.stdout)
 
     def test_propagates_child_exit_code(self):
         result = self.run_helper("import sys; sys.exit(7)")
